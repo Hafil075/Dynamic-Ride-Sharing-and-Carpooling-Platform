@@ -1,0 +1,75 @@
+import React from 'react';
+import { NavLink, Link } from 'react-router-dom';
+import { LayoutDashboard, Car, Search, MessageSquare, User, LogOut, Settings } from 'lucide-react';
+
+const NavItem = ({ to, icon: Icon, children }) => (
+    <NavLink
+        to={to}
+        className={({ isActive }) => `
+        flex items-center gap-3 px-6 py-4 rounded-2xl transition-all duration-200 font-bold
+        ${isActive
+                ? 'bg-primary/10 text-primary shadow-sm'
+                : 'text-muted hover:bg-background hover:text-primary'}
+      `}
+    >
+        <Icon className="w-5 h-5" />
+        <span>{children}</span>
+    </NavLink>
+);
+
+const Sidebar = ({ userRole = 'passenger', isOpen, onClose }) => {
+    return (
+        <>
+            {/* Mobile Overlay */}
+            <div
+                className={`fixed inset-0 bg-black/50 backdrop-blur-sm z-40 lg:hidden transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+                onClick={onClose}
+            />
+
+            {/* Sidebar */}
+            <aside className={`
+                w-72 bg-surface border-r border-muted/10 flex flex-col h-screen fixed left-0 top-0 z-50 shadow-xl shadow-muted/10 transition-transform duration-300 ease-in-out
+                lg:translate-x-0 pt-0 lg:pt-0
+                ${isOpen ? 'translate-x-0' : '-translate-x-full'}
+            `}>
+                <div className="p-6 flex items-center gap-3 border-b border-muted/10">
+                    <Link to="/" className="flex items-center gap-3 hover:opacity-80 transition-opacity">
+                        <div className="bg-primary p-2 rounded-xl">
+                            <Car className="h-6 w-6 text-white" />
+                        </div>
+                        <span className="text-xl font-display font-bold text-main">RideShare</span>
+                    </Link>
+                    <button onClick={onClose} className="ml-auto p-2 hover:bg-muted/10 rounded-lg lg:hidden">
+                        <LogOut className="w-5 h-5 rotate-180" />
+                    </button>
+                </div>
+
+                <div className="flex-1 px-4 py-6 space-y-6 overflow-y-auto">
+
+                    <div className="px-2">
+                        <p className="text-xs font-bold text-muted uppercase tracking-wider mb-4 px-4">Main Menu</p>
+                        <div className="space-y-2">
+                            {userRole.toLowerCase() !== 'passenger' && (
+                                <NavItem to="/dashboard" icon={LayoutDashboard}>Dashboard</NavItem>
+                            )}
+                            <NavItem to="/find-ride" icon={Search}>Find a Ride</NavItem>
+                            {userRole.toLowerCase() !== 'passenger' && (
+                                <NavItem to="/offer-ride" icon={Car}>Offer a Ride</NavItem>
+                            )}
+                        </div>
+                    </div>
+
+                    <div className="px-2">
+                        <p className="text-xs font-bold text-muted uppercase tracking-wider mb-4 px-4">Account</p>
+                        <div className="space-y-2">
+                            <NavItem to="/profile" icon={User}>Profile</NavItem>
+                        </div>
+                    </div>
+
+                </div>
+            </aside>
+        </>
+    );
+};
+
+export default Sidebar;
