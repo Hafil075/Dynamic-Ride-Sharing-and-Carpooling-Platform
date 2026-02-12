@@ -25,6 +25,17 @@ public class AdminController {
         return ResponseEntity.ok(adminService.getAllUsers());
     }
 
+    @GetMapping("/pending-users")
+    public ResponseEntity<List<UserDto>> getPendingUsers() {
+        return ResponseEntity.ok(adminService.getPendingUsers());
+    }
+
+    @PostMapping("/users/{userId}/approve")
+    public ResponseEntity<String> approveUser(@PathVariable Long userId) {
+        String generatedPassword = adminService.approveUser(userId);
+        return ResponseEntity.ok("User approved successfully! Temporary password: " + generatedPassword);
+    }
+
     @GetMapping("/driver-applications")
     public ResponseEntity<List<DriverApplicationResponse>> getPendingApplications() {
         return ResponseEntity.ok(adminService.getPendingApplications());
@@ -40,5 +51,29 @@ public class AdminController {
     public ResponseEntity<String> rejectDriver(@PathVariable Long id) {
         adminService.rejectDriver(id);
         return ResponseEntity.ok("Driver application rejected");
+    }
+
+    @PostMapping("/users/{userId}/block")
+    public ResponseEntity<String> blockUser(@PathVariable Long userId) {
+        adminService.blockUser(userId);
+        return ResponseEntity.ok("User blocked successfully");
+    }
+
+    @PostMapping("/users/{userId}/unblock")
+    public ResponseEntity<String> unblockUser(@PathVariable Long userId) {
+        adminService.unblockUser(userId);
+        return ResponseEntity.ok("User unblocked successfully");
+    }
+
+    @PostMapping("/users/{userId}/reject")
+    public ResponseEntity<String> rejectUser(@PathVariable Long userId) {
+        adminService.rejectUser(userId);
+        return ResponseEntity.ok("User application rejected");
+    }
+
+    @org.springframework.web.bind.annotation.DeleteMapping("/users/{userId}")
+    public ResponseEntity<String> deleteUser(@PathVariable Long userId) {
+        adminService.deleteUser(userId);
+        return ResponseEntity.ok("User deleted successfully");
     }
 }

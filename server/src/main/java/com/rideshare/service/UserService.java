@@ -1,50 +1,81 @@
 package com.rideshare.service;
 
+import com.rideshare.dto.DtoClasses.UpdateUserRequest;
 import com.rideshare.dto.DtoClasses.UserDto;
 import com.rideshare.dto.DtoClasses.VehicleDto;
+import com.rideshare.entity.Address;
 import com.rideshare.entity.User;
 import com.rideshare.entity.Vehicle;
+import com.rideshare.repository.AddressRepository;
 import com.rideshare.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
 public class UserService {
 
     private final UserRepository userRepository;
-
-    public UserDto updateUser(String email, com.rideshare.dto.DtoClasses.UpdateUserRequest request) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
-
-        if (request.getName() != null)
-            user.setName(request.getName());
-        if (request.getPhoneNumber() != null)
-            user.setPhoneNumber(request.getPhoneNumber());
-        if (request.getAddress() != null)
-            user.setAddressLine1(request.getAddress()); // Mapping legacy address to addressLine1
-
-        User updatedUser = userRepository.save(user);
-        return mapToDto(updatedUser);
-    }
+    private final AddressRepository addressRepository;
 
     public UserDto getUserProfile(String email) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
-        return mapToDto(user);
+
+        return mapToUserDto(user);
     }
 
-    public UserDto mapToDto(User user) {
+    @Transactional
+    public UserDto updateUser(String email, UpdateUserRequest request) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        if (request.getName() != null) {
+            // Split name into first/last? Or update just first?
+            // "Name" in DTO is single string. User has First/Last.
+            // Requirement said "Tab 1... First Name, Last Name".
+            // If UpdateRequest sends "Full Name", we should split it or just set FirstName.
+            // Let's split by space.
+            String[] parts = request.getName().split(" ", 2);
+            user.setFirstName(parts[0]);
+            if (parts.length > 1) {
+                user.setLastName(parts[1]);
+            }
+        }
+        if (request.getPhoneNumber() != null) {
+            user.setContactNumber(request.getPhoneNumber());
+        }
+        if (request.getAddress() != null) {
+            // Existing address or new?
+            Address address = user.getAddress();
+            if (address == null) {
+                address = Address.builder()
+                        .user(user)
+                        .addressLine1(request.getAddress())
+                        .build();
+                addressRepository.save(address); // Cascade might imply user.setAddress(address)
+                user.setAddress(address);
+                // address.setUser(user); // Done in builder
+            } else {
+                address.setAddressLine1(request.getAddress());
+                // Reset other fields if single string address is provided?
+                // Or just update line 1.
+            }
+        }
+
+        userRepository.save(user);
+        return mapToUserDto(user);
+    }
+
+    private UserDto mapToUserDto(User user) {
         VehicleDto vehicleDto = null;
         String panNumber = null;
 
         if (user.getDriverProfile() != null) {
-            com.rideshare.entity.DriverProfile profile = user.getDriverProfile();
-            panNumber = profile.getPanNumber();
-
-            if (profile.getVehicles() != null && !profile.getVehicles().isEmpty()) {
-                Vehicle v = profile.getVehicles().get(0);
+            panNumber = user.getDriverProfile().getPanNumber();
+            if (user.getDriverProfile().getVehicles() != null && !user.getDriverProfile().getVehicles().isEmpty()) {
+                Vehicle v = user.getDriverProfile().getVehicles().get(0);
                 vehicleDto = VehicleDto.builder()
                         .id(v.getId())
                         .carName(v.getCarName())
@@ -56,27 +87,32 @@ public class UserService {
             }
         }
 
-        // Construct legacy address string
-        String fullAddress = user.getAddressLine1();
-        if (user.getCity() != null)
-            fullAddress += ", " + user.getCity();
-        if (user.getState() != null)
-            fullAddress += ", " + user.getState();
+        String fullAddress = "";
+        if (user.getAddress() != null) {
+            fullAddress = user.getAddress().getAddressLine1();
+            if (user.getAddress().getCity() != null)
+                fullAddress += ", " + user.getAddress().getCity();
+            if (user.getAddress().getState() != null)
+                fullAddress += ", " + user.getAddress().getState();
+        }
+
+        String roleName = user.getRoles().isEmpty() ? "UNKNOWN" : user.getRoles().iterator().next().getRoleName();
 
         return UserDto.builder()
                 .id(user.getId())
-                .name(user.getName())
+                .firstName(user.getFirstName()) // DTO has separated names now?
+                // Wait, DtoClasses UserDto I updated has firstName/lastName?
+                // Step 72: I updated DtoClasses. Let's check `DtoClasses` content in Step 72.
+                // Yes: firstName, lastName.
+                .lastName(user.getLastName())
                 .email(user.getEmail())
-                .phoneNumber(user.getPhoneNumber())
+                .contactNumber(user.getContactNumber())
                 .address(fullAddress)
-                .role(user.getRole())
-                .panNumber(panNumber != null ? panNumber : user.getAadhaarNumber()) // showing aadhaar if pan null? no,
-                                                                                    // dto says panNumber.
-                // UserDto has panNumber. User entity now implies panNumber might be relevant or
-                // not.
-                // Let's stick to what was there.
+                .role(roleName)
+                .panNumber(panNumber)
                 .vehicle(vehicleDto)
                 .status(user.getDriverProfile() != null ? user.getDriverProfile().getStatus() : null)
+                .isFirstLogin(user.isFirstLogin())
                 .build();
     }
 }

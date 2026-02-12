@@ -59,7 +59,16 @@ public class JwtUtil {
 
     public String generateToken(UserDetails userDetails) {
         Map<String, Object> claims = new HashMap<>();
-        claims.put("role", userDetails.getAuthorities().iterator().next().getAuthority());
+        java.util.List<String> roles = userDetails.getAuthorities().stream()
+                .map(org.springframework.security.core.GrantedAuthority::getAuthority)
+                .collect(java.util.stream.Collectors.toList());
+        claims.put("roles", roles);
+
+        // For backward compatibility or simple check, put the first role as 'role'
+        if (!roles.isEmpty()) {
+            claims.put("role", roles.get(0));
+        }
+
         return createToken(claims, userDetails.getUsername());
     }
 

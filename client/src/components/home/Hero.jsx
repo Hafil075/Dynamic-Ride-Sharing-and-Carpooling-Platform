@@ -56,14 +56,14 @@ const Hero = () => {
                         </div>
                     </motion.div>
 
-                    <motion.div
+                    {/* <motion.div
                         id="search-widget"
                         initial={{ opacity: 0, y: 40 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.6, delay: 0.3 }}
                     >
                         <SearchWidget />
-                    </motion.div>
+                    </motion.div> */}
                 </div>
 
                 {/* Right Content (Collage) */}

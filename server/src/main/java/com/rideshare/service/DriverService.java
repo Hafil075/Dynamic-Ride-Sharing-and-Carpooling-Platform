@@ -4,6 +4,7 @@ import com.rideshare.dto.DtoClasses.DriverApplyRequest;
 import com.rideshare.entity.Role;
 import com.rideshare.entity.User;
 import com.rideshare.entity.Vehicle;
+import com.rideshare.repository.RoleRepository;
 import com.rideshare.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -16,6 +17,7 @@ import java.time.LocalDate;
 public class DriverService {
 
     private final UserRepository userRepository;
+    private final RoleRepository roleRepository;
 
     @Transactional
     public void submitDriverDetails(String email, DriverApplyRequest request) {
@@ -26,9 +28,16 @@ public class DriverService {
 
         // Handle role upgrade or missing profile
         if (profile == null) {
-            if (user.getRole() == Role.PASSENGER) {
-                user.setRole(Role.DRIVER);
+            // Check if user has driver role
+            boolean isDriver = user.getRoles().stream().anyMatch(r -> r.getRoleName().equals("DRIVER"));
+
+            if (!isDriver) {
+                // Upgrade to driver
+                Role driverRole = roleRepository.findByRoleName("DRIVER")
+                        .orElseThrow(() -> new RuntimeException("Role DRIVER not found"));
+                user.addRole(driverRole);
             }
+
             profile = com.rideshare.entity.DriverProfile.builder()
                     .user(user)
                     .status(com.rideshare.entity.ApplicationStatus.INCOMPLETE)
@@ -45,14 +54,6 @@ public class DriverService {
         java.util.List<Vehicle> vehicles = profile.getVehicles();
         Vehicle vehicle = null;
 
-        // Try to find existing vehicle by vehicle number (if modifying) or if list is
-        // empty but we want to treat first one as primary
-        // For simplicity, if vehicles list is empty, we add. If not, we check if the
-        // vehicle number matches any.
-        // Or if we are just updating "the" vehicle for a new driver, we might just look
-        // at the first one.
-        // Let's assume this endpoint is for initial registration mostly.
-
         if (vehicles == null) {
             vehicles = new java.util.ArrayList<>();
             profile.setVehicles(vehicles);
@@ -66,15 +67,6 @@ public class DriverService {
         if (existingVehicle.isPresent()) {
             vehicle = existingVehicle.get();
         } else if (!vehicles.isEmpty()) {
-            // If we want to allow updating the 'primary' vehicle even if number changes, we
-            // might need ID.
-            // But here we don't have vehicle ID in request.
-            // Logic: If list is not empty, and we didn't match vehicle number, we probably
-            // want to add a new one?
-            // OR this endpoint is legacy "submit details" implying single vehicle context.
-            // Let's assume we update the first vehicle if it exists, otherwise add.
-            // This maintains backward compatibility behavior where there was only 1
-            // vehicle.
             vehicle = vehicles.get(0);
         }
 

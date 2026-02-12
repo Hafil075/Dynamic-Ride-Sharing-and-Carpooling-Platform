@@ -54,7 +54,13 @@ export const AuthProvider = ({ children }) => {
         setError(null);
         try {
             const response = await api.register(userData);
-            const { token } = response; // Backend returns token on register too
+
+            // Backend might not return token if approval is required
+            if (!response.token) {
+                return response;
+            }
+
+            const { token } = response;
 
             setToken(token);
             localStorage.setItem('token', token);
@@ -107,6 +113,22 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
+    const changePassword = async (newPassword) => {
+        setLoading(true);
+        try {
+            await api.changePassword({ newPassword });
+            // After password change, update user state to reflect isFirstLogin = false
+            const userProfile = await api.getProfile();
+            setUser(userProfile);
+            localStorage.setItem('user', JSON.stringify(userProfile));
+        } catch (err) {
+            setError(err.message || 'Password change failed');
+            throw err;
+        } finally {
+            setLoading(false);
+        }
+    };
+
     const value = {
         user,
         token,
@@ -117,6 +139,7 @@ export const AuthProvider = ({ children }) => {
         logout,
         updateUser,
         updateProfile,
+        changePassword,
         isAuthenticated: !!token
     };
 

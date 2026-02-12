@@ -27,4 +27,20 @@ public class AuthController {
     public ResponseEntity<AuthResponse> login(@RequestBody LoginRequest request) {
         return ResponseEntity.ok(authService.login(request));
     }
+
+    @PostMapping("/change-password")
+    public ResponseEntity<String> changePassword(
+            @RequestBody com.rideshare.dto.DtoClasses.ChangePasswordRequest request,
+            java.security.Principal principal) {
+        authService.changePassword(principal.getName(), request.getNewPassword());
+        return ResponseEntity.ok("Password changed successfully");
+    }
+
+    @PostMapping("/update-password")
+    public ResponseEntity<String> updatePassword(
+            @RequestBody com.rideshare.dto.DtoClasses.UpdatePasswordRequest request,
+            java.security.Principal principal) {
+        authService.updatePassword(principal.getName(), request.getOldPassword(), request.getNewPassword());
+        return ResponseEntity.ok("Password updated successfully");
+    }
 }

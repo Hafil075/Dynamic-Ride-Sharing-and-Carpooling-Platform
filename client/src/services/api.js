@@ -20,6 +20,15 @@ client.interceptors.request.use((config) => {
 
 const api = {
     // Auth
+    changePassword: async (data) => {
+        try {
+            const response = await client.post('/auth/change-password', data);
+            return response.data;
+        } catch (error) {
+            throw new Error(error.response?.data?.message || 'Failed to change password');
+        }
+    },
+
     login: async (credentials) => {
         try {
             const response = await client.post('/auth/login', credentials);
@@ -56,17 +65,26 @@ const api = {
         }
     },
 
+    updatePassword: async (data) => {
+        try {
+            const response = await client.post('/auth/update-password', data);
+            return response.data;
+        } catch (error) {
+            throw new Error(error.response?.data?.message || 'Failed to update password');
+        }
+    },
+
     // Driver
     applyDriver: async (applicationData) => {
         try {
-            const response = await client.post('/driver/submit-details', applicationData); // Correct endpoint
+            const response = await client.post('/driver/submit-details', applicationData);
             return response.data;
         } catch (error) {
             throw new Error(error.response?.data?.message || 'Driver application failed');
         }
     },
 
-    // Rides (Placeholder for now as backend doesn't implement rides yet)
+    // Rides (Placeholder)
     fetchRides: async (filters = {}) => {
         console.log('API: Fetch rides (Mocked)', filters);
         return [
@@ -159,6 +177,36 @@ export const approveDriver = async (id) => {
 
 export const rejectDriver = async (id) => {
     const response = await client.post(`/admin/driver-applications/${id}/reject`);
+    return response.data;
+};
+
+export const getAdminUsers = async () => {
+    const response = await client.get('/admin/users');
+    return response.data;
+};
+
+export const approveUser = async (id) => {
+    const response = await client.post(`/admin/users/${id}/approve`);
+    return response.data;
+};
+
+export const blockUser = async (id) => {
+    const response = await client.post(`/admin/users/${id}/block`);
+    return response.data;
+};
+
+export const unblockUser = async (id) => {
+    const response = await client.post(`/admin/users/${id}/unblock`);
+    return response.data;
+};
+
+export const rejectUser = async (id) => {
+    const response = await client.post(`/admin/users/${id}/reject`);
+    return response.data;
+};
+
+export const deleteUser = async (id) => {
+    const response = await client.delete(`/admin/users/${id}`);
     return response.data;
 };
 

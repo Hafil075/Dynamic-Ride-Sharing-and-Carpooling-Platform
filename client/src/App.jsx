@@ -1,9 +1,8 @@
-
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
-import Register from './pages/Register';
+import RegisterWizard from './pages/RegisterWizard/RegisterWizard';
 import Dashboard from './pages/Dashboard';
 import FindRide from './pages/FindRide';
 import OfferRide from './pages/OfferRide';
@@ -11,27 +10,26 @@ import Profile from './pages/Profile';
 import DriverDetails from './pages/DriverDetails';
 import DriverDashboard from './pages/dashboards/DriverDashboard';
 import PassengerDashboard from './pages/dashboards/PassengerDashboard';
-import AdminDashboard from './pages/dashboards/AdminDashboard';
-import OnboardingLayout from './pages/onboarding/OnboardingLayout';
-import Step1PersonalDetails from './pages/onboarding/Step1PersonalDetails';
-import Step2KycDetails from './pages/onboarding/Step2KycDetails';
-import Step3VehicleDetails from './pages/onboarding/Step3VehicleDetails';
-import OnboardingSuccess from './pages/onboarding/OnboardingSuccess';
+import AdminDashboard from './pages/AdminDashboard';
 
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import { AuthProvider, useAuth } from './context/AuthContext';
 
+import ChangePassword from './pages/ChangePassword';
+
 // Wrapper to redirect to specific dashboard based on role
 const RoleBasedDashboard = () => {
-  const { user } = useAuth();
+  const { user } = useAuth(); // User should have role and approval status
 
   if (!user) return <div>Loading...</div>;
 
-  console.log('RoleBasedDashboard: user role is', user.role, 'status is', user.status);
+  // if (user.firstLogin || user.isFirstLogin) return <Navigate to="/change-password" replace />;
 
   if (user.role === 'ADMIN') return <AdminDashboard />;
   if (user.role === 'DRIVER') return <DriverDashboard />;
-  return <PassengerDashboard />;
+  if (user.role === 'PASSENGER') return <PassengerDashboard />;
+
+  return <Navigate to="/login" replace />;
 };
 
 const App = () => {
@@ -40,37 +38,32 @@ const App = () => {
       <AuthProvider>
         <div className="min-h-screen bg-background font-sans text-main flex flex-col">
           <Routes>
+            {/* Public Routes */}
             <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
+            <Route path="/register" element={<RegisterWizard />} />
 
             {/* Protected Routes */}
             <Route element={<ProtectedRoute />}>
+              <Route path="/change-password" element={<ChangePassword />} />
               <Route path="/dashboard" element={<RoleBasedDashboard />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/find-ride" element={<FindRide />} />
               <Route path="/offer-ride" element={<OfferRide />} />
 
-              {/* Onboarding Routes */}
-              <Route path="/onboarding" element={<OnboardingLayout />}>
-                <Route index element={<Navigate to="personal" replace />} />
-                <Route path="personal" element={<Step1PersonalDetails />} />
-                <Route path="kyc" element={<Step2KycDetails />} />
-                <Route path="vehicle" element={<Step3VehicleDetails />} />
-                <Route path="success" element={<OnboardingSuccess />} />
-              </Route>
-            </Route>
+              {/* Driver Specific */}
+              <Route path="/driver-details" element={
+                <ProtectedRoute allowedRoles={['DRIVER']}>
+                  <DriverDetails />
+                </ProtectedRoute>
+              } />
 
-            {/* Driver Routes */}
-            <Route path="/driver-details" element={
-              <ProtectedRoute allowedRoles={['DRIVER']}>
-                <DriverDetails />
-              </ProtectedRoute>
-            } />
-
-            {/* Admin Routes */}
-            <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
-              <Route path="/admin" element={<AdminDashboard />} />
+              {/* Admin Routes */}
+              <Route path="/admin" element={
+                <ProtectedRoute allowedRoles={['ADMIN']}>
+                  <AdminDashboard />
+                </ProtectedRoute>
+              } />
             </Route>
 
             {/* Fallback */}

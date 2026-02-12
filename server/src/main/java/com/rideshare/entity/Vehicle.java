@@ -13,25 +13,32 @@ import java.time.LocalDate;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
-@Table(name = "vehicles")
+@Table(name = "VEHICLES")
 public class Vehicle {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "ID")
     private Long id;
 
+    @Column(name = "CAR_NAME")
     private String carName;
+
+    @Column(name = "CAR_MAKE")
     private String carMake;
 
-    @Column(unique = true)
+    @Column(name = "VEHICLE_NUMBER", unique = true)
     private String vehicleNumber;
 
-    @Column(unique = true)
+    @Column(name = "RC_NUMBER", unique = true)
     private String rcNumber;
 
+    @Column(name = "RC_EXPIRY")
     private LocalDate rcExpiry;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "driver_profile_id", referencedColumnName = "id")
+    @JoinColumn(name = "DRIVER_PROFILE_ID", referencedColumnName = "ID")
+    @lombok.ToString.Exclude
+    @lombok.EqualsAndHashCode.Exclude
     private DriverProfile driverProfile;
 }

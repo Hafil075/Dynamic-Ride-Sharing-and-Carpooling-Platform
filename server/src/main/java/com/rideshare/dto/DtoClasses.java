@@ -1,6 +1,5 @@
 package com.rideshare.dto;
 
-import com.rideshare.entity.Role;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -13,12 +12,28 @@ public class DtoClasses {
     @AllArgsConstructor
     @NoArgsConstructor
     public static class RegisterRequest {
-        private String name;
+        // Tab 1: Personal
+        private String firstName;
+        private String lastName;
         private String email;
-        private String password;
-        private String phoneNumber;
-        private String address;
-        private Role role; // PASSENGER or DRIVER
+        private String contactNumber;
+        private String role; // "DRIVER" or "PASSENGER"
+
+        // Tab 2: Address
+        private String addressLine1;
+        private String addressLine2;
+        private String city;
+        private String state;
+        private String pincode;
+
+        // Tab 3: Education
+        private String tenthMarks;
+        private String twelfthMarks;
+        private String ugMarks;
+
+        // Tab 4: Documents
+        private String documentType; // "AADHAAR" or "PAN"
+        private String documentNumber;
     }
 
     @Data
@@ -29,6 +44,15 @@ public class DtoClasses {
         private String name;
         private String phoneNumber;
         private String address;
+    }
+
+    @Data
+    @Builder
+    @AllArgsConstructor
+    @NoArgsConstructor
+    public static class UpdatePasswordRequest {
+        private String oldPassword;
+        private String newPassword;
     }
 
     @Data
@@ -47,6 +71,16 @@ public class DtoClasses {
     public static class AuthResponse {
         private String token;
         private String message;
+        private String role; // Return role to frontend
+        private boolean isFirstLogin;
+    }
+
+    @Data
+    @Builder
+    @AllArgsConstructor
+    @NoArgsConstructor
+    public static class ChangePasswordRequest {
+        private String newPassword;
     }
 
     @Data
@@ -79,16 +113,34 @@ public class DtoClasses {
     @Builder
     @AllArgsConstructor
     @NoArgsConstructor
+    public static class EducationDetailsDto {
+        private String tenthMarks;
+        private String twelfthMarks;
+        private String ugMarks;
+    }
+
+    @Data
+    @Builder
+    @AllArgsConstructor
+    @NoArgsConstructor
     public static class UserDto {
         private Long id;
-        private String name;
+        private String firstName;
+        private String lastName;
         private String email;
-        private String phoneNumber;
+        private String contactNumber;
+        private String role;
         private String address;
-        private Role role;
         private String panNumber;
         private VehicleDto vehicle;
+        private EducationDetailsDto education;
         private com.rideshare.entity.ApplicationStatus status;
+        private boolean isApproved;
+        private boolean isFirstLogin;
+        private boolean isBlocked;
+        private boolean isRejected;
+        private String createdAt;
+        private String lastModifiedAt;
     }
 
     @Data

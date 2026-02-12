@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { CheckCircle, ArrowRight } from 'lucide-react';
 import { motion } from 'framer-motion';
 import Button from '../../components/common/Button';
+import { useAuth } from '../../context/AuthContext';
 
 const OnboardingSuccess = () => {
     const { updateUser } = useAuth();
